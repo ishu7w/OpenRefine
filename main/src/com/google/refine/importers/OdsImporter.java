@@ -142,8 +142,8 @@ public class OdsImporter extends TabularImportingParserBase {
         ArrayNode sheets = JSONUtilities.getArray(options, "sheets");
         for (int i = 0; i < (sheets != null ? sheets.size() : 0); i++) {
             ObjectNode sheetObj = JSONUtilities.getObjectElement(sheets, i);
-            // value is fileName#sheetIndex
-            String[] fileNameAndSheetIndex = sheetObj.get("fileNameAndSheetIndex").asText().split("#");
+            // Only the final # separates the filename from the sheet index; filenames can contain #.
+            String[] fileNameAndSheetIndex = sheetObj.get("fileNameAndSheetIndex").asText().split("#(?=[^#]*$)");
 
             if (!fileNameAndSheetIndex[0].equals(fileSource))
                 continue;

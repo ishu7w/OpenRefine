@@ -74,6 +74,7 @@ import org.slf4j.LoggerFactory;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.BeforeTest;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import com.google.refine.model.Project;
@@ -130,6 +131,47 @@ public class ExcelImporterTests extends ImporterTest {
     }
 
     // ---------------------read tests------------------------
+    @DataProvider
+    public Object[][] sourceNames() {
+        return new Object[][] { { "ordinary", false }, { "data#2026", false }, { "#data##", false },
+                { "ordinary", true }, { "data#2026", true }, { "#data##", true } };
+    }
+
+    @Test(dataProvider = "sourceNames")
+    public void readFileWithHashInName(String fileSource, boolean xlsx) throws Exception {
+        fileSource += xlsx ? ".xlsx" : ".xls";
+        ObjectNode importOptions = ParsingUtilities.mapper.createObjectNode();
+        ArrayNode sheets = importOptions.putArray("sheets");
+        sheets.addObject().put("fileNameAndSheetIndex", "other-file#0");
+        sheets.addObject().put("fileNameAndSheetIndex", fileSource + "#0");
+        importOptions.put("headerLines", 0);
+        importOptions.put("storeBlankCellsAsNulls", true);
+        List<Exception> exceptions = new ArrayList<>();
+        try (InputStream stream = new FileInputStream(xlsx ? xlsxFile : xlsFile)) {
+            SUT.parseOneFile(project, metadata, job, fileSource, stream, -1, importOptions, exceptions);
+        }
+        assertEquals(exceptions.size(), 0);
+        assertEquals(project.rows.size(), 4);
+    }
+
+    @Test(expectedExceptions = IndexOutOfBoundsException.class)
+    public void rejectMissingSheetIndex() throws Exception {
+        ObjectNode importOptions = ParsingUtilities.mapper.createObjectNode();
+        importOptions.putArray("sheets").addObject().put("fileNameAndSheetIndex", "file-source#");
+        try (InputStream stream = new FileInputStream(xlsxFile)) {
+            SUT.parseOneFile(project, metadata, job, "file-source", stream, -1, importOptions, new ArrayList<>());
+        }
+    }
+
+    @Test(expectedExceptions = NumberFormatException.class)
+    public void rejectNonNumericSheetIndex() throws Exception {
+        ObjectNode importOptions = ParsingUtilities.mapper.createObjectNode();
+        importOptions.putArray("sheets").addObject().put("fileNameAndSheetIndex", "file-source#invalid");
+        try (InputStream stream = new FileInputStream(xlsxFile)) {
+            SUT.parseOneFile(project, metadata, job, "file-source", stream, -1, importOptions, new ArrayList<>());
+        }
+    }
+
     @Test
     public void readXls() throws IOException {
 

@@ -194,8 +194,8 @@ public class ExcelImporter extends TabularImportingParserBase {
         for (int i = 0; i < sheets.size(); i++) {
             String[] fileNameAndSheetIndex = new String[2];
             ObjectNode sheetObj = (ObjectNode) sheets.get(i);
-            // value is fileName#sheetIndex
-            fileNameAndSheetIndex = sheetObj.get("fileNameAndSheetIndex").asText().split("#");
+            // Only the final # separates the filename from the sheet index; filenames can contain #.
+            fileNameAndSheetIndex = sheetObj.get("fileNameAndSheetIndex").asText().split("#(?=[^#]*$)");
 
             if (!fileNameAndSheetIndex[0].equals(fileSource))
                 continue;
